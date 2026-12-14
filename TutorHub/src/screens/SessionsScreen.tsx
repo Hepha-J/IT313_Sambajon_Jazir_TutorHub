@@ -12,11 +12,12 @@ import {
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { CompositeScreenProps } from '@react-navigation/native';
 import { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
-import { SESSIONS } from '../data/sessions';
-import { Category } from '../types/tutoring';
-import { filterSessions } from '../utils/filterSessions';
-import { SessionCard } from '../components/SessionCard';
-import { RootStackParamList, TabParamList } from '../navigation/types';
+import { Category } from '@/types/tutoring';
+import { filterSessions } from '@/utils/filterSessions';
+import { SessionCard } from '@/components/SessionCard';
+import { RootStackParamList, TabParamList } from '@/navigation/types';
+import { useSessions } from '@/hooks/useSessions';
+import { useFilterStore } from '@/store/useFilterStore';
 
 type Props = CompositeScreenProps<
   BottomTabScreenProps<TabParamList, 'Sessions'>,
@@ -33,25 +34,38 @@ const CATEGORIES: (Category | 'All')[] = [
 ];
 
 export function SessionsScreen({ navigation }: Props) {
-  const [query, setQuery] = useState('');
-  const [category, setCategory] = useState<Category | 'All'>('All');
+  const query = useFilterStore((state) => state.query);
+  const category = useFilterStore((state) => state.category);
+  const setQuery = useFilterStore((state) => state.setQuery);
+  const setCategory = useFilterStore((state) => state.setCategory);
+  const clearFilters = useFilterStore((state) => state.clearFilters);
+
+  const { sessions, loading, refetch } = useSessions();
   const [refreshing, setRefreshing] = useState(false);
 
-  const filtered = filterSessions(SESSIONS, query, category);
+  const filtered = filterSessions(sessions, query, category);
 
-  const onRefresh = () => {
+  const onRefresh = async () => {
     setRefreshing(true);
-    setTimeout(() => setRefreshing(false), 400);
+    await refetch();
+    setRefreshing(false);
   };
 
   return (
     <View style={styles.container}>
-      <TextInput
-        style={styles.searchInput}
-        placeholder="Search subject or tutor"
-        value={query}
-        onChangeText={setQuery}
-      />
+      <View style={styles.searchRow}>
+        <TextInput
+          style={styles.searchInput}
+          placeholder="Search subject or tutor"
+          value={query}
+          onChangeText={setQuery}
+        />
+        {(query.length > 0 || category !== 'All') && (
+          <Pressable style={styles.clearBtn} onPress={clearFilters}>
+            <Text style={styles.clearText}>Clear</Text>
+          </Pressable>
+        )}
+      </View>
 
       <ScrollView
         horizontal
@@ -85,11 +99,11 @@ export function SessionsScreen({ navigation }: Props) {
         )}
         ListHeaderComponent={
           <Text style={styles.countText}>
-            {filtered.length} {filtered.length === 1 ? 'session' : 'sessions'} this week
+            {loading ? 'Loading sessions...' : `${filtered.length} sessions this week`}
           </Text>
         }
         ListEmptyComponent={
-          <Text style={styles.emptyText}>No sessions match your search.</Text>
+          loading ? null : <Text style={styles.emptyText}>No sessions match your search.</Text>
         }
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
         contentContainerStyle={styles.listContent}
@@ -105,7 +119,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingTop: 12,
   },
+  searchRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
   searchInput: {
+    flex: 1,
     backgroundColor: '#FFFFFF',
     borderRadius: 10,
     paddingHorizontal: 14,
@@ -113,6 +133,17 @@ const styles = StyleSheet.create({
     fontSize: 15,
     borderWidth: 1,
     borderColor: '#E5E7EB',
+  },
+  clearBtn: {
+    backgroundColor: '#E5E7EB',
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderRadius: 10,
+  },
+  clearText: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: '#111827',
   },
   chipsScroll: {
     maxHeight: 48,
