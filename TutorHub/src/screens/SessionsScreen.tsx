@@ -103,7 +103,9 @@ export function SessionsScreen({ navigation }: Props) {
           </Text>
         }
         ListEmptyComponent={
-          loading ? null : <Text style={styles.emptyText}>No sessions match your search.</Text>
+          !loading ? (
+            <Text style={styles.emptyText}>No sessions match your search.</Text>
+          ) : undefined
         }
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
         contentContainerStyle={styles.listContent}
