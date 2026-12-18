@@ -2,6 +2,7 @@ import React from 'react';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Ionicons } from '@expo/vector-icons';
 import { RootStackParamList, TabParamList } from './src/navigation/types';
 import { SessionsScreen } from './src/screens/SessionsScreen';
@@ -12,6 +13,7 @@ import { BookSessionScreen } from './src/screens/BookSessionScreen';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 const Tab = createBottomTabNavigator<TabParamList>();
+const queryClient = new QueryClient();
 
 const NAVY = '#1E1B4B';
 
@@ -51,21 +53,23 @@ function AppTabs() {
 
 export default function App() {
   return (
-    <NavigationContainer>
-      <Stack.Navigator
-        screenOptions={{
-          headerStyle: { backgroundColor: NAVY },
-          headerTintColor: '#FFFFFF',
-        }}
-      >
-        <Stack.Screen name="AppTabs" component={AppTabs} options={{ headerShown: false }} />
-        <Stack.Screen name="SessionDetails" component={SessionDetailsScreen} />
-        <Stack.Screen
-          name="BookSession"
-          component={BookSessionScreen}
-          options={{ presentation: 'modal' }}
-        />
-      </Stack.Navigator>
-    </NavigationContainer>
+    <QueryClientProvider client={queryClient}>
+      <NavigationContainer>
+        <Stack.Navigator
+          screenOptions={{
+            headerStyle: { backgroundColor: NAVY },
+            headerTintColor: '#FFFFFF',
+          }}
+        >
+          <Stack.Screen name="AppTabs" component={AppTabs} options={{ headerShown: false }} />
+          <Stack.Screen name="SessionDetails" component={SessionDetailsScreen} />
+          <Stack.Screen
+            name="BookSession"
+            component={BookSessionScreen}
+            options={{ presentation: 'modal' }}
+          />
+        </Stack.Navigator>
+      </NavigationContainer>
+    </QueryClientProvider>
   );
 }
