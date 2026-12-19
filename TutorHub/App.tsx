@@ -4,6 +4,7 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Ionicons } from '@expo/vector-icons';
+import { AuthProvider } from './src/context/AuthContext';
 import { RootStackParamList, TabParamList } from './src/navigation/types';
 import { SessionsScreen } from './src/screens/SessionsScreen';
 import { MyBookingsScreen } from './src/screens/MyBookingsScreen';
@@ -54,22 +55,24 @@ function AppTabs() {
 export default function App() {
   return (
     <QueryClientProvider client={queryClient}>
-      <NavigationContainer>
-        <Stack.Navigator
-          screenOptions={{
-            headerStyle: { backgroundColor: NAVY },
-            headerTintColor: '#FFFFFF',
-          }}
-        >
-          <Stack.Screen name="AppTabs" component={AppTabs} options={{ headerShown: false }} />
-          <Stack.Screen name="SessionDetails" component={SessionDetailsScreen} />
-          <Stack.Screen
-            name="BookSession"
-            component={BookSessionScreen}
-            options={{ presentation: 'modal' }}
-          />
-        </Stack.Navigator>
-      </NavigationContainer>
+      <AuthProvider>
+        <NavigationContainer>
+          <Stack.Navigator
+            screenOptions={{
+              headerStyle: { backgroundColor: NAVY },
+              headerTintColor: '#FFFFFF',
+            }}
+          >
+            <Stack.Screen name="AppTabs" component={AppTabs} options={{ headerShown: false }} />
+            <Stack.Screen name="SessionDetails" component={SessionDetailsScreen} />
+            <Stack.Screen
+              name="BookSession"
+              component={BookSessionScreen}
+              options={{ presentation: 'modal' }}
+            />
+          </Stack.Navigator>
+        </NavigationContainer>
+      </AuthProvider>
     </QueryClientProvider>
   );
 }

@@ -42,3 +42,21 @@ values
   ('Accounting Basics', 'Paolo Tan, BSBA 3', 'Business', 'Fri', '09:00', '10:30', 'Business Hall, Room 3', 8.4531, 124.6330, 6, '#CA8A04', 'Debits, credits, and the accounting cycle with sample entries.'),
   ('Discrete Math', 'Nina Flores, BSCS 4', 'Math', 'Fri', '14:00', '15:30', 'Science Hall, Room 201', 8.4549, 124.6325, 5, '#DB2777', 'Logic, sets, and proofs with step-by-step solutions.'),
   ('Database Systems', 'Ivan Garcia, BSIT 4', 'Programming', 'Sat', '08:00', '10:00', 'ICT Building, Lab 3', 8.4542, 124.6319, 7, '#DC2626', 'ER diagrams, normalization, and SQL queries for your project.');
+
+
+
+create policy "Users can view their own bookings" on bookings
+  for select to authenticated
+  using (auth.uid() = user_id);
+
+create policy "Users can insert their own bookings" on bookings
+  for insert to authenticated
+  with check (auth.uid() = user_id);
+
+create policy "Users can update their own bookings" on bookings
+  for update to authenticated
+  using (auth.uid() = user_id);
+
+create policy "Users can delete their own bookings" on bookings
+  for delete to authenticated
+  using (auth.uid() = user_id);

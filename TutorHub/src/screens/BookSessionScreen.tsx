@@ -9,14 +9,20 @@ import {
   Text,
 } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { SESSIONS } from '../data/sessions';
-import { RootStackParamList } from '../navigation/types';
-import { FormField } from '../components/FormField';
+import { RootStackParamList } from '@/navigation/types';
+import { FormField } from '@/components/FormField';
+import { useSessions } from '@/hooks/useSessions';
+import { useBookings } from '@/hooks/useBookings';
+import { useAuth } from '@/context/AuthContext';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'BookSession'>;
 
 export function BookSessionScreen({ route, navigation }: Props) {
-  const session = SESSIONS.find((s) => s.id === route.params.sessionId);
+  const { user } = useAuth();
+  const { sessions } = useSessions();
+  const { bookSession, isBooking } = useBookings();
+
+  const session = sessions.find((s) => s.id === route.params.sessionId);
 
   const [studentId, setStudentId] = useState('');
   const [topic, setTopic] = useState('');
@@ -28,7 +34,12 @@ export function BookSessionScreen({ route, navigation }: Props) {
     }
   }, [navigation, session]);
 
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
+    if (!user) {
+      Alert.alert('Sign in required', 'Please sign in on the Profile tab before booking.');
+      return;
+    }
+
     const nextErrors: { studentId?: string; topic?: string } = {};
 
     if (!/^\d{10}$/.test(studentId.trim())) {
@@ -41,9 +52,20 @@ export function BookSessionScreen({ route, navigation }: Props) {
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) return;
 
-    Alert.alert('Booked', `Session booked for ${session?.subject ?? 'tutoring'}.`, [
-      { text: 'OK', onPress: () => navigation.goBack() },
-    ]);
+    try {
+      await bookSession({
+        session_id: route.params.sessionId,
+        student_id: studentId,
+        topic,
+      });
+
+      Alert.alert('Booked', `Session booked for ${session?.subject ?? 'tutoring'}.`, [
+        { text: 'OK', onPress: () => navigation.goBack() },
+      ]);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Could not create booking.';
+      Alert.alert('Booking failed', message);
+    }
   };
 
   return (
@@ -73,8 +95,14 @@ export function BookSessionScreen({ route, navigation }: Props) {
           error={errors.topic}
         />
 
-        <Pressable style={styles.submitBtn} onPress={handleSubmit}>
-          <Text style={styles.submitText}>Confirm booking</Text>
+        <Pressable
+          style={[styles.submitBtn, isBooking && styles.submitDisabled]}
+          onPress={handleSubmit}
+          disabled={isBooking}
+        >
+          <Text style={styles.submitText}>
+            {isBooking ? 'Booking...' : 'Confirm booking'}
+          </Text>
         </Pressable>
       </ScrollView>
     </KeyboardAvoidingView>
@@ -92,5 +120,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginTop: 8,
   },
+  submitDisabled: { opacity: 0.6 },
   submitText: { color: '#FFFFFF', fontSize: 16, fontWeight: '700' },
 });
