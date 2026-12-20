@@ -8,7 +8,11 @@ type Props = {
   onPress: () => void;
 };
 
-export function SessionCard({ session, booked, onPress }: Props) {
+export const SessionCard = React.memo(function SessionCard({
+  session,
+  booked,
+  onPress,
+}: Props) {
   return (
     <Pressable
       onPress={onPress}
@@ -40,7 +44,7 @@ export function SessionCard({ session, booked, onPress }: Props) {
       </View>
     </Pressable>
   );
-}
+});
 
 const styles = StyleSheet.create({
   card: {

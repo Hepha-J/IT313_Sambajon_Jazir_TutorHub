@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import {
   Alert,
   FlatList,
@@ -11,6 +11,7 @@ import {
 import { useAuth } from '@/context/AuthContext';
 import { useBookings } from '@/hooks/useBookings';
 import { useSessions } from '@/hooks/useSessions';
+import { hasConflict } from '@/utils/conflict';
 import { StatusView } from '../components/StatusView';
 
 export function MyBookingsScreen() {
@@ -25,7 +26,24 @@ export function MyBookingsScreen() {
     cancelBooking,
   } = useBookings();
 
-  const sessionMap = new Map(sessions.map((s) => [s.id, s]));
+  const sessionMap = useMemo(() => new Map(sessions.map((s) => [s.id, s])), [sessions]);
+
+  const conflictIds = useMemo(() => {
+    const ids = new Set<number>();
+    const bookedSessions = bookings
+      .map((b) => sessionMap.get(b.session_id))
+      .filter((s): s is NonNullable<typeof s> => Boolean(s));
+
+    for (let i = 0; i < bookedSessions.length; i++) {
+      for (let j = i + 1; j < bookedSessions.length; j++) {
+        if (hasConflict(bookedSessions[i], bookedSessions[j])) {
+          ids.add(bookedSessions[i].id);
+          ids.add(bookedSessions[j].id);
+        }
+      }
+    }
+    return ids;
+  }, [bookings, sessionMap]);
 
   const handleToggleCheckIn = async (id: number, current: boolean) => {
     try {
@@ -99,15 +117,23 @@ export function MyBookingsScreen() {
       renderItem={({ item }) => {
         const session = sessionMap.get(item.session_id);
         const subject = session?.subject ?? `Session #${item.session_id}`;
+        const isConflict = session ? conflictIds.has(session.id) : false;
 
         return (
           <View style={styles.card}>
             <View style={styles.headerRow}>
               <Text style={styles.subject}>{subject}</Text>
-              <View style={[styles.badge, item.checked_in ? styles.checkedInBadge : styles.pendingBadge]}>
-                <Text style={[styles.badgeText, item.checked_in ? styles.checkedInText : styles.pendingText]}>
-                  {item.checked_in ? 'Checked In' : 'Booked'}
-                </Text>
+              <View style={styles.badgesRow}>
+                {isConflict && (
+                  <View style={[styles.badge, styles.conflictBadge]}>
+                    <Text style={[styles.badgeText, styles.conflictText]}>Conflict</Text>
+                  </View>
+                )}
+                <View style={[styles.badge, item.checked_in ? styles.checkedInBadge : styles.pendingBadge]}>
+                  <Text style={[styles.badgeText, item.checked_in ? styles.checkedInText : styles.pendingText]}>
+                    {item.checked_in ? 'Checked In' : 'Booked'}
+                  </Text>
+                </View>
               </View>
             </View>
 
@@ -161,7 +187,10 @@ const styles = StyleSheet.create({
     marginBottom: 6,
   },
   subject: { fontSize: 17, fontWeight: '700', color: '#111827', flex: 1, marginRight: 8 },
+  badgesRow: { flexDirection: 'row', gap: 6, alignItems: 'center' },
   badge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999 },
+  conflictBadge: { backgroundColor: '#FEF3C7' },
+  conflictText: { color: '#92400E' },
   checkedInBadge: { backgroundColor: '#DCFCE7' },
   pendingBadge: { backgroundColor: '#EEF2FF' },
   badgeText: { fontSize: 12, fontWeight: '700' },
